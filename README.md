@@ -50,37 +50,6 @@ Nomadic Agent decouples the *loop* (the valuable, reusable part) from the *model
 The loop is small enough to read in one sitting, which is the point: it shows exactly what an
 agent runtime does under the hood.
 
-## Why TypeScript/Node (and what others use)
-
-Agent CLIs cluster around four languages. What the well-known ones are built in:
-
-| Tool | Language | Install | Notes |
-|---|---|---|---|
-| **Claude Code** (Anthropic) | TypeScript / Node.js | `npm i -g` | the reference for this project's shape |
-| **Codex CLI** (OpenAI) | TypeScript → **Rust** | `npm i -g` (TS wrapper) | rewrote the engine in Rust in 2025 for speed/security |
-| **Gemini CLI** (Google) | TypeScript / Node.js | `npm i -g` | successor "Antigravity CLI" is Go |
-| **Grok** (xAI) | Rust | binary | per third-party trackers; check xAI's repo for the current truth |
-| **Aider** | Python | `pip install` | one of the most popular; pip-distributed |
-| **DeepSeek** | — | — | a *model*, not an agent CLI; used through the tools above or any OpenAI-compatible API |
-
-The trade-offs that matter for a small, readable, installable agent:
-
-- **TypeScript/Node** — biggest ecosystem, `npm i -g` one-command global install, the best TUI
-  libraries (Ink/React) for the planned terminal UI, and the stack most readers already know. Cost:
-  it is not the fastest and needs a Node runtime. *This is what Claude Code and Gemini CLI use.*
-- **Python** (Aider) — fastest to prototype and very readable, strong for ML-adjacent work. Cost:
-  global-install/packaging is messier and TUI options are weaker.
-- **Rust** (Codex engine, Grok) — single static binary, fast, secure, no runtime. Cost: slowest to
-  build and iterate, and harder to read in one sitting, which works against a reference project.
-- **Go** (Antigravity) — single binary, fast compile. Cost: smaller agent-tooling ecosystem.
-
-**Why we chose TypeScript/Node.** The goals are (1) feel like Claude Code (same stack), (2) one-command
-`npm` install, (3) a loop you can read in one sitting plus an easy path to a TUI (Ink), and (4) zero
-runtime dependencies using only Node built-ins (`fetch`, `fs`, `child_process`). We are *not* optimizing
-for raw speed: latency here is dominated by the model and the GPU, so Rust's main advantage does not move
-the bottleneck, while Python's packaging friction would fight the "clone and run" goal. (Started as a
-Python prototype; ported to TypeScript once the shape was proven.)
-
 ## Quickstart
 
 TypeScript on Node.js (>= 20), zero runtime dependencies (built-in `fetch`, `fs`, `child_process`).
@@ -141,6 +110,37 @@ Trade-offs vs the alternatives:
 MCP wins when you want "Claude refused this → hand it to my model" to feel native inside the host
 agent, with no process juggling. The heavy inference still happens in the backend daemon, not in
 the MCP server — the server is a thin forwarder.
+
+## Why TypeScript/Node (and what others use)
+
+Agent CLIs cluster around four languages. What the well-known ones are built in:
+
+| Tool | Language | Install | Notes |
+|---|---|---|---|
+| **Claude Code** (Anthropic) | TypeScript / Node.js | `npm i -g` | the reference for this project's shape |
+| **Codex CLI** (OpenAI) | TypeScript → **Rust** | `npm i -g` (TS wrapper) | rewrote the engine in Rust in 2025 for speed/security |
+| **Gemini CLI** (Google) | TypeScript / Node.js | `npm i -g` | successor "Antigravity CLI" is Go |
+| **Grok** (xAI) | Rust | binary | per third-party trackers; check xAI's repo for the current truth |
+| **Aider** | Python | `pip install` | one of the most popular; pip-distributed |
+| **DeepSeek** | — | — | a *model*, not an agent CLI; used through the tools above or any OpenAI-compatible API |
+
+The trade-offs that matter for a small, readable, installable agent:
+
+- **TypeScript/Node** — biggest ecosystem, `npm i -g` one-command global install, the best TUI
+  libraries (Ink/React) for the planned terminal UI, and the stack most readers already know. Cost:
+  it is not the fastest and needs a Node runtime. *This is what Claude Code and Gemini CLI use.*
+- **Python** (Aider) — fastest to prototype and very readable, strong for ML-adjacent work. Cost:
+  global-install/packaging is messier and TUI options are weaker.
+- **Rust** (Codex engine, Grok) — single static binary, fast, secure, no runtime. Cost: slowest to
+  build and iterate, and harder to read in one sitting, which works against a reference project.
+- **Go** (Antigravity) — single binary, fast compile. Cost: smaller agent-tooling ecosystem.
+
+**Why we chose TypeScript/Node.** The goals are (1) feel like Claude Code (same stack), (2) one-command
+`npm` install, (3) a loop you can read in one sitting plus an easy path to a TUI (Ink), and (4) zero
+runtime dependencies using only Node built-ins (`fetch`, `fs`, `child_process`). We are *not* optimizing
+for raw speed: latency here is dominated by the model and the GPU, so Rust's main advantage does not move
+the bottleneck, while Python's packaging friction would fight the "clone and run" goal. (Started as a
+Python prototype; ported to TypeScript once the shape was proven.)
 
 ## Providers — bring your own model
 
