@@ -56,12 +56,40 @@ export function config(): Config {
   };
 }
 
-async function post(url: string, body: unknown, apiKey = ""): Promise<any> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
-  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
-  return res.json();
+import http from "node:http";
+import https from "node:https";
+
+// Use node:http directly (not global fetch) for chat POSTs: local inference on a
+// slow CPU can take minutes for the first token, and undici's default 300s
+// headersTimeout would abort it with an opaque "fetch failed". node:http has no
+// such cap. Still zero runtime dependencies.
+function post(url: string, body: unknown, apiKey = ""): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const lib = u.protocol === "https:" ? https : http;
+    const data = JSON.stringify(body);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(data).toString(),
+    };
+    if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+    const req = lib.request(
+      { hostname: u.hostname, port: u.port, path: u.pathname + u.search, method: "POST", headers },
+      (res) => {
+        let buf = "";
+        res.setEncoding("utf8");
+        res.on("data", (c) => (buf += c));
+        res.on("end", () => {
+          if ((res.statusCode ?? 0) >= 400) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
+          try { resolve(JSON.parse(buf)); } catch (e) { reject(e); }
+        });
+      },
+    );
+    req.on("error", reject);
+    req.setTimeout(3_600_000, () => req.destroy(new Error("request timeout")));
+    req.write(data);
+    req.end();
+  });
 }
 
 /** Cheap reachability check per provider. */
