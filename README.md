@@ -1,4 +1,19 @@
-# 유목 에이전트 · Nomadic Agent
+<p align="center">
+  <img src="assets/logo.svg" width="460" alt="Nomad Agent">
+</p>
+
+<p align="center">
+  <b>노마드 에이전트 · Nomad Agent</b><br>
+  <i>특정 AI 회사에 묶이지 않는 에이전트 런타임</i>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/status-v0.2-6366F1">
+  <img src="https://img.shields.io/badge/providers-Ollama%20%7C%20OpenAI--compatible-06B6D4">
+  <img src="https://img.shields.io/badge/license-MIT-333">
+</p>
+
+---
 
 **특정 AI 회사에 묶이지 않는 에이전트 런타임.** 로컬이든, 시간당 빌린 GPU든, 아무 OpenAI
 호환 모델이든 환경변수 하나로 갈아끼워, 인프라 비용만으로 사실상 무제한 호출한다.
@@ -8,7 +23,7 @@ Claude Code·Codex가 하는 에이전트 루프에서 "벤더 종속"만 걷어
 > OpenAI-compatible endpoint; swap the backend with one env var. You pay for infrastructure,
 > not per-token vendor pricing, so calls are effectively unlimited.*
 
-Claude Code와 Codex는 한 회사의 모델에 붙박인 에이전트 루프다. 유목 에이전트는 같은 종류의
+Claude Code와 Codex는 한 회사의 모델에 붙박인 에이전트 루프다. 노마드 에이전트는 같은 종류의
 루프에서 그 종속만 떼어냈다. 루프(재사용되는 핵심)와 모델(갈아끼우는 부품)을 분리했고,
 그 루프는 한자리에서 다 읽을 만큼 작다. 에이전트 런타임이 내부에서 정확히 무슨 일을 하는지
 그대로 드러내는 것이 이 저장소의 목적이다.
