@@ -52,34 +52,37 @@ agent runtime does under the hood.
 
 ## Quickstart
 
+TypeScript on Node.js (>= 20), zero runtime dependencies (built-in `fetch`, `fs`, `child_process`).
+
 ```bash
 git clone <repo> && cd nomadic-agent
-./setup.sh                 # installs a small local model via Ollama, links `nomadic`
+./setup.sh                 # npm install + build, pulls a small Ollama model, links `nomadic`
 nomadic "한 줄로 자기소개 해봐"
 ```
 
 No GPU? `./setup.sh --no-model` and point at a remote endpoint instead (see **Providers**).
+Manual: `npm install` (compiles via `tsc`), then `node dist/agent.js "..."` or `npm link` for the `nomadic` command.
 
 ## Architecture
 
 ```
             ┌─────────────────────────── the agent loop ───────────────────────────┐
-  you ─▶ CLI (nomadic)  or  MCP client (Claude Code) ─▶ nomadic_mcp.py
+  you ─▶ CLI (nomadic)  or  MCP client (Claude Code) ─▶ src/mcp.ts
             │                                                     │
             │  messages + tool specs                              │ tools/call (JSON-RPC/stdio)
             ▼                                                     ▼
-        providers.py  ──(HTTP)──▶  model backend  ──────────────┘
+        src/providers.ts  ──(fetch)──▶  model backend  ──────────┘
             │                       (Ollama daemon  |  vLLM on rented GPU  |  any OpenAI API)
             │
             ▼
         tools: run_shell · read_file · write_file · fetch_url
 ```
 
-- **`providers.py`** — the only file that knows about a specific backend. One adapter for Ollama's
+- **`src/providers.ts`** — the only file that knows about a specific backend. One adapter for Ollama's
   `/api/chat`, one for the OpenAI `/chat/completions` shape. Adding a provider = adding one branch.
-- **`agent.py`** (`nomadic`) — the CLI loop: send messages + tool specs → model asks to call a tool →
-  we run it → feed the result back → repeat until the model stops. Streams on Ollama for live output.
-- **`nomadic_mcp.py`** — exposes the model as an MCP tool (`nomadic_ask`) so another agent (e.g. Claude
+- **`src/agent.ts`** (`nomadic`) — the CLI loop: send messages + tool specs → model asks to call a tool →
+  we run it → feed the result back → repeat until the model stops.
+- **`src/mcp.ts`** — exposes the model as an MCP tool (`nomadic_ask`) so another agent (e.g. Claude
   Code) can delegate a prompt to your backend without leaving its own loop.
 
 ### The loop, concretely
@@ -102,7 +105,7 @@ Trade-offs vs the alternatives:
 | **MCP server** (this) | host spawns it **once**, then JSON-RPC tool calls | no per-task spawn; backend is a resident daemon | plugging your model into an existing agent (Claude Code/Codex), like a tool |
 | CLI subprocess | `nomadic "..."` per task | new process per call | scripts, cron, piping |
 | HTTP daemon | long-running server you POST to | always-on service | multiple clients, remote access |
-| Library import | `import providers` in your code | in-process | embedding in your own app |
+| Library import | `import { complete } from "./providers.js"` | in-process | embedding in your own app |
 
 MCP wins when you want "Claude refused this → hand it to my model" to feel native inside the host
 agent, with no process juggling. The heavy inference still happens in the backend daemon, not in
@@ -127,7 +130,6 @@ export NOMADIC_MODEL=<model-name>
 
 Rent-and-use-locally: run vLLM on a rented GPU (RunPod/Vast/HF), open its OpenAI-compatible URL,
 set the three env vars above. Same agent, a bigger brain, billed only while the GPU is on.
-See [`COMPARISON.md`](COMPARISON.md) for model/provider/cost numbers.
 
 ## Tools
 

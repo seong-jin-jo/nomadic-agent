@@ -1,43 +1,44 @@
 #!/usr/bin/env bash
-# Nomadic Agent — one-command local setup.
-#   git clone <repo> && cd nomadic-agent && ./setup.sh
-# Installs a local model backend (Ollama) if missing, pulls a small default
-# model, and links the `nomadic` command. Skip the model step with --no-model
-# if you only plan to use a remote/rented endpoint (set NOMADIC_PROVIDER=openai).
+# Nomad Agent — one-command setup (TypeScript / Node.js).
+#   ./setup.sh             install deps, build, pull a small local model, link `nomadic`
+#   ./setup.sh --no-model  skip the model pull (for remote / rented-GPU use)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-BIN="${NOMADIC_BIN:-/usr/local/bin}"
-DEFAULT_MODEL="huihui_ai/qwen3-abliterated:4b"
+cd "$HERE"
 
-echo "== Nomadic Agent setup =="
+NO_MODEL=0
+[ "${1:-}" = "--no-model" ] && NO_MODEL=1
 
-if [ "${1:-}" != "--no-model" ]; then
-  if ! command -v ollama >/dev/null 2>&1; then
-    echo "Ollama not found. Install it from https://ollama.com/download then re-run, or run with --no-model to use a remote endpoint."
-    exit 1
+command -v node >/dev/null || { echo "Node.js >= 20 required. Install from https://nodejs.org"; exit 1; }
+command -v npm  >/dev/null || { echo "npm required (ships with Node.js)"; exit 1; }
+
+echo "==> npm install + build"
+npm install            # 'prepare' script runs tsc -> dist/
+
+if [ "$NO_MODEL" -eq 0 ]; then
+  if command -v ollama >/dev/null; then
+    echo "==> pulling a small local model (Ollama)"
+    ollama pull huihui_ai/qwen3-abliterated:4b || echo "   (pull skipped/failed; you can pull later)"
+  else
+    echo "==> Ollama not found. Install it (https://ollama.com) or run with --no-model and use a remote backend."
   fi
-  echo "-- pulling default model ($DEFAULT_MODEL) ..."
-  ollama pull "$DEFAULT_MODEL"
 fi
 
-echo "-- linking commands into $BIN"
-ln -sf "$HERE/agent.py" "$BIN/nomadic"
-chmod +x "$HERE/agent.py" "$HERE/nomadic_mcp.py"
+echo "==> linking the 'nomadic' command"
+npm link >/dev/null 2>&1 && echo "   linked: nomadic" || echo "   (npm link failed; use 'node $HERE/dist/agent.js' directly)"
 
 cat <<EOF
 
-Done. Try:
-  nomadic "한 줄로 자기소개 해봐"          # one-shot
-  nomadic                                   # interactive REPL
-  nomadic -m deepseek --think "..."         # pick a model, show reasoning
+Done.
+  nomadic "hello"                 # run against local Ollama (default)
+  nomadic --help
 
-Pick a backend with env (default = local Ollama):
+Use a rented GPU / hosted endpoint instead of local:
   export NOMADIC_PROVIDER=openai
-  export NOMADIC_BASE_URL=https://<your-rented-gpu>/v1
-  export NOMADIC_API_KEY=...
+  export NOMADIC_BASE_URL=https://<host>/v1
+  export NOMADIC_API_KEY=<key>          # if required
   export NOMADIC_MODEL=<model-name>
 
-Use it from an MCP client (e.g. Claude Code) by adding .mcp.json:
-  { "mcpServers": { "nomadic": { "command": "python3",
-    "args": ["$HERE/nomadic_mcp.py"] } } }
+Register as an MCP tool for a host agent (Claude Code / Codex): see .mcp.json.example
+  (command: node, args: ["$HERE/dist/mcp.js"])
 EOF
