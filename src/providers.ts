@@ -19,10 +19,14 @@ export type ChatMessage = {
   content: string;
   tool_calls?: ToolCall[];
   tool_name?: string;
+  tool_call_id?: string;
   [k: string]: unknown;
 };
 
-export type ToolCall = { function: { name: string; arguments: unknown } };
+// `id` and `type` are present on OpenAI-compatible responses (and must be
+// echoed back verbatim so a tool result can be matched to its call). Ollama
+// omits them and matches tool results by `tool_name` instead.
+export type ToolCall = { id?: string; type?: string; function: { name: string; arguments: unknown } };
 
 export type Config = {
   provider: string;
@@ -80,7 +84,14 @@ function post(url: string, body: unknown, apiKey = ""): Promise<any> {
         res.setEncoding("utf8");
         res.on("data", (c) => (buf += c));
         res.on("end", () => {
-          if ((res.statusCode ?? 0) >= 400) { reject(new Error(`HTTP ${res.statusCode}`)); return; }
+          if ((res.statusCode ?? 0) >= 400) {
+            // Keep the response body in the error: backends return the real
+            // reason (bad model name, schema error, auth) in it. Dropping it
+            // leaves only "HTTP 400", which is undebuggable.
+            const detail = buf.trim().slice(0, 500);
+            reject(new Error(`HTTP ${res.statusCode}${detail ? `: ${detail}` : ""}`));
+            return;
+          }
           try { resolve(JSON.parse(buf)); } catch (e) { reject(e); }
         });
       },
